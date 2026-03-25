@@ -169,15 +169,19 @@ Durable Object SQLite
 
 ### Build system
 
-The pi SDK (`@mariozechner/pi-agent-core`, `@mariozechner/pi-ai`) was designed for Node.js. Running it in a Cloudflare Worker requires a custom esbuild step (`build.mjs`) that:
+The pi SDK (`@mariozechner/pi-agent-core`, `@mariozechner/pi-ai`) was designed for Node.js. Running it in a Cloudflare Worker requires a custom esbuild step (`build.mjs`) that bundles everything into a single ESM file with **no `nodejs_compat` dependency**:
 
 1. **Patches `config.js`** — the SDK's config module uses `import.meta.url` and `fs.readFileSync` at module scope to locate package assets. We replace it with static stubs since Workers have no filesystem at boot time.
 
-2. **Removes `new Function()` calls** — `ajv` (used by `@sinclair/typebox` for tool parameter validation) compiles JSON schemas via `new Function()`. Workers block `eval`/`new Function` by default. We patch the compiled output to disable runtime codegen (the SDK falls back to interpretation-based validation).
+2. **Removes `new Function()` calls** — `ajv` (used by `@sinclair/typebox` for tool parameter validation) compiles JSON schemas via `new Function()`. Workers block `eval`/`new Function` at parse time. We patch the compiled output to disable runtime codegen (the SDK falls back to interpretation-based validation).
 
-3. **Externalizes Node builtins to `node:`** — ensures bare `"os"`, `"path"`, etc. resolve to `node:os`, `node:path` which `nodejs_compat_v2` provides.
+3. **Stubs Node-only dependencies** — `node-fetch` (Workers have native `fetch`), `supports-color`/`debug` (no terminal), `https-proxy-agent` (no proxies), `node:diagnostics_channel` (observability). These are transitive deps from `@google/genai` and `gaxios` that aren't needed at runtime.
 
-4. **Externalizes `cloudflare:workers`** — the Durable Object base class import.
+4. **Shims `node:crypto`** — mapped to Web Crypto API (`crypto.subtle.digest`). Used by `@cloudflare/shell` for file hashing.
+
+5. **Polyfills `Buffer`** — isomorphic-git uses Node's `Buffer`; we inject the [`buffer`](https://github.com/nickcernis/buffer) polyfill globally.
+
+6. **Externalizes `cloudflare:workers`** — the Durable Object base class import (provided by the Workers runtime).
 
 ## Project structure
 
