@@ -1,0 +1,20 @@
+name = "pi-worker"
+main = "dist/index.js"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat_v2"]
+
+[build]
+command = "node build.mjs"
+
+[vars]
+ANTHROPIC_API_KEY = ""
+
+# Durable Object for per-session isolated workspaces
+[durable_objects]
+bindings = [
+  { name = "WORKSPACE", class_name = "PiWorkspace" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PiWorkspace"]

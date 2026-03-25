@@ -1,0 +1,21 @@
+{
+  "name": "pi-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "@cloudflare/codemode": "^0.3.1",
+    "@cloudflare/shell": "^0.3.0",
+    "@cloudflare/workers-types": "^4.20260317.1",
+    "@mariozechner/pi-coding-agent": "^0.62.0",
+    "agents": "^0.8.2",
+    "esbuild": "^0.27.4",
+    "typescript": "^6.0.2",
+    "wrangler": "^4.77.0"
+  }
+}
